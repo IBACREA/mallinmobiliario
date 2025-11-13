@@ -16,44 +16,39 @@
             'context' => 'property-gallery',
             'entity_id' => $property_id,
         ) ); ?>
-        <?php
-        // $images puede venir como array de URLs (normalizado por el filtro) o contener IDs resueltos a URL
-        if ( ! empty( $images ) && is_array( $images ) ) :
-            $first = $images[0];
-            $first_url = ( is_numeric( $first ) ? wp_get_attachment_image_url( (int) $first, 'full' ) : $first );
-            $first_url = esc_url( $first_url );
-            $first_caption = is_numeric( $first ) ? wp_get_attachment_caption( (int) $first ) : '';
-        ?>
-            <a href="<?php echo $first_url; ?>" class="js-es-image" title="<?php echo esc_attr( $first_caption ); ?>">
-                <div class="es-gallery__image-background"
-                     style="background-image: url('<?php echo $first_url; ?>'); background-size: cover;">
-                </div>
-            </a>
+        <?php if ( ! empty( $images ) ) : ?>
+        <a href="<?php echo es_get_the_featured_image_url( 'full', $property_id ); ?>" class="js-es-image" title="<?php echo wp_get_attachment_caption( $images[0] ); ?>">
+            <div class="es-gallery__image-background"
+                 style="background-image: url('<?php echo es_get_the_featured_image_url( 'full', $property_id ); ?>'); background-size: cover;">
+            </div>
+        </a>
         <?php else : ?>
             <div class="es-gallery__image-background"
-                 style="background-image: url('<?php echo esc_url( es_get_the_featured_image_url( 'full', $property_id ) ); ?>'); background-size: cover;">
+                 style="background-image: url('<?php echo es_get_the_featured_image_url( 'full', $property_id ); ?>'); background-size: cover;">
             </div>
         <?php endif; ?>
     </div>
     <?php if ( is_array( $images ) && count( $images ) >= 2 ) : $index = 0; ?>
         <div class="es-gallery__thumbs">
-            <?php foreach ( $images as $attachment ) :
-                // saltar el primero porque ya se usa como imagen principal
-                if ( $index === 0 ) { $index++; continue; }
-                $is_url = ! is_numeric( $attachment );
-                $full_url = $is_url ? esc_url( $attachment ) : wp_get_attachment_image_url( (int) $attachment, 'full' );
-                $thumb_url = $is_url ? esc_url( $attachment ) : wp_get_attachment_image_url( (int) $attachment, 'medium' );
+            <?php foreach ( $images as $image_data ) : 
+                // Soporta tanto el nuevo formato (array con 'url') como el antiguo (ID directo)
+                $attachment_id = is_array( $image_data ) ? $image_data['id'] : $image_data;
+                $image_url = is_array( $image_data ) ? $image_data['url'] : es_get_image_url( $image_data, 'full' );
+                $image_url_thumb = is_array( $image_data ) && $image_data['type'] == 'url' ? $image_data['url'] : es_get_image_url( $attachment_id, 'medium' );
+                $caption = is_numeric( $attachment_id ) ? wp_get_attachment_caption( $attachment_id ) : '';
+                
+                if ( ! $index ) { $index++; continue; }
                 if ( $index <= 3 ) : ?>
                 <div class="es-gallery__thumb">
                     <?php if ( $index == 3 && count( $images ) > 4 ) : ?>
                         <span class="es-gallery__thumb-count heading-font">+<?php echo count( $images ) - 4; ?></span>
                     <?php endif; ?>
-                    <a href="<?php echo esc_url( $full_url ); ?>" class="js-es-image" title="">
-                        <div class="es-gallery__thumb-inner" style="background-image: url('<?php echo esc_url( $thumb_url ); ?>')"></div>
+                    <a href="<?php echo esc_url( $image_url ); ?>" class="js-es-image" title="<?php echo esc_attr( $caption ); ?>">
+                        <div class="es-gallery__thumb-inner" style="background-image: url('<?php echo esc_url( $image_url_thumb ); ?>')"></div>
                     </a>
                 </div>
                 <?php else : ?>
-                    <a href="<?php echo esc_url( $full_url ); ?>" title="" class="js-es-image es-hidden"></a>
+                    <a href="<?php echo esc_url( $image_url ); ?>" title="<?php echo esc_attr( $caption ); ?>" class="js-es-image es-hidden"></a>
                 <?php endif; ?>
             <?php $index++; endforeach; ?>
             <?php if ( count( $images ) < 4 ) : ?>

@@ -19,14 +19,15 @@
         </div>
         <div class="es-slider__image-inner js-es-slider__image">
             <?php if ( is_array( $images ) && ! empty( $images ) ) : ?>
-                <?php foreach ( $images as $attachment ) : 
-                    $is_url = ! is_numeric( $attachment );
-                    $full = $is_url ? esc_url( $attachment ) : wp_get_attachment_image_url( (int) $attachment, 'full' );
-                    $caption = $is_url ? '' : wp_get_attachment_caption( (int) $attachment );
-                    ?>
-                    <a href="<?php echo $full; ?>"
+                <?php foreach ( $images as $image_data ) : 
+                    // Soporta tanto el nuevo formato (array con 'url') como el antiguo (ID directo)
+                    $attachment_id = is_array( $image_data ) ? $image_data['id'] : $image_data;
+                    $image_url = is_array( $image_data ) ? $image_data['url'] : es_get_image_url( $image_data, 'full' );
+                    $caption = is_numeric( $attachment_id ) ? wp_get_attachment_caption( $attachment_id ) : '';
+                ?>
+                    <a href="<?php echo esc_url( $image_url ); ?>"
                        class="es-slider__item js-es-image" title="<?php echo esc_attr( $caption ); ?>"
-                       style="background-image: url('<?php echo $full; ?>'); background-size: cover;"></a>
+                       style="background-image: url('<?php echo esc_url( $image_url ); ?>'); background-size: cover;"></a>
                 <?php endforeach; ?>
             <?php else : ?>
                 <div class="es-slider__item" title="<?php esc_attr( strip_tags( get_the_title() ) ); ?>"
@@ -36,11 +37,13 @@
     </div>
     <?php if ( is_array( $images ) && ! empty( $images ) && count( $images ) > 1 ) : ?>
         <div class="es-slider__pager js-es-slider__pager">
-            <?php foreach ( $images as $attachment ) : 
-                $thumb = is_numeric( $attachment ) ? wp_get_attachment_image_url( (int) $attachment, 'medium' ) : esc_url( $attachment ); ?>
+            <?php foreach ( $images as $image_data ) : 
+                $attachment_id = is_array( $image_data ) ? $image_data['id'] : $image_data;
+                $image_url_thumb = is_array( $image_data ) && $image_data['type'] == 'url' ? $image_data['url'] : es_get_image_url( $attachment_id, 'medium' );
+            ?>
             <div>
                 <div class="es-slider__item"
-                     style="background-image: url('<?php echo $thumb; ?>'); background-size: cover;"></div>
+                     style="background-image: url('<?php echo esc_url( $image_url_thumb ); ?>'); background-size: cover;"></div>
             </div>
             <?php endforeach; ?>
         </div>

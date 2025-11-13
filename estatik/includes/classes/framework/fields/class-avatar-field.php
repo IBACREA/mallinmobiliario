@@ -16,7 +16,12 @@ class Es_Framework_Avatar_Field extends Es_Framework_Base_Field {
 				<?php elseif ( ! empty( $config['image'] ) )  :
 					echo $config['image'];
 				elseif ( ! empty( $config['value'] ) ) :
-					echo wp_get_attachment_image( $config['value'], $config['image_size'] );
+					// Soporta tanto URLs como IDs de attachment
+					if ( filter_var( $config['value'], FILTER_VALIDATE_URL ) ) {
+						echo '<img src="' . esc_url( $config['value'] ) . '" alt="Avatar">';
+					} else {
+						echo wp_get_attachment_image( $config['value'], $config['image_size'] );
+					}
 				elseif ( ! empty( $config['default_image'] ) ) :
                     echo $config['default_image'];
                 endif; ?>

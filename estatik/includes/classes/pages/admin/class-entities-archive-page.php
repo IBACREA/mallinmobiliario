@@ -214,7 +214,13 @@ abstract class Es_Entities_Archive_Page {
 		}
 
 		if ( 'thumbnail' == $column ) {
-			the_post_thumbnail( 'thumbnail' );
+			// Soporta tanto URLs como IDs de attachment
+			$thumbnail_url = es_get_property_thumbnail_url( $post_id, 'thumbnail' );
+			if ( $thumbnail_url ) {
+				echo '<img src="' . esc_url( $thumbnail_url ) . '" alt="' . esc_attr( get_the_title( $post_id ) ) . '" class="attachment-thumbnail size-thumbnail">';
+			} else {
+				the_post_thumbnail( 'thumbnail' );
+			}
 		}
 	}
 }

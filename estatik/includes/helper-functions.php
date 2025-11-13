@@ -2132,3 +2132,124 @@ function es_maybe_json_decode( $value ) {
 	}
 	return $value;
 }
+
+/**
+ * Get property thumbnail URL - supports both URL strings and attachment IDs.
+ * 
+ * @param int $post_id Property post ID
+ * @param string $size Image size
+ * @return string|false Image URL or false if not found
+ */
+function es_get_property_thumbnail_url( $post_id, $size = 'full' ) {
+	$thumbnail = get_post_meta( $post_id, '_thumbnail_id', true );
+	
+	// Si es una URL (nuevo sistema WASI)
+	if ( filter_var( $thumbnail, FILTER_VALIDATE_URL ) ) {
+		return $thumbnail;
+	}
+	
+	// Si es un ID de attachment (sistema antiguo - compatibilidad)
+	if ( is_numeric( $thumbnail ) && $thumbnail > 0 ) {
+		$url = wp_get_attachment_image_url( $thumbnail, $size );
+		if ( $url ) {
+			return $url;
+		}
+	}
+	
+	return false;
+}
+
+/**
+ * Display property thumbnail image - supports both URL strings and attachment IDs.
+ * 
+ * @param int $post_id Property post ID
+ * @param string $size Image size
+ * @param string $class CSS class for the image
+ * @return void
+ */
+function es_display_property_thumbnail( $post_id, $size = 'large', $class = '' ) {
+	$url = es_get_property_thumbnail_url( $post_id, $size );
+	
+	if ( $url ) {
+		echo '<img src="' . esc_url( $url ) . '" alt="' . esc_attr( get_the_title( $post_id ) ) . '" class="' . esc_attr( $class ) . '">';
+	}
+}
+
+/**
+ * Get property gallery images - supports both URL strings and attachment IDs.
+ * 
+ * @param int $post_id Property post ID
+ * @return array Array of image data with 'url' and 'type' keys
+ */
+function es_get_property_gallery_images( $post_id = 0 ) {
+	if ( ! $post_id ) {
+		$post_id = get_the_ID();
+	}
+	
+	$gallery = get_post_meta( $post_id, 'es_property_gallery', true );
+	
+	if ( empty( $gallery ) ) {
+		return array();
+	}
+	
+	// Si es un string, dividir por comas
+	if ( is_string( $gallery ) ) {
+		$items = array_map( 'trim', explode( ',', $gallery ) );
+	} else if ( is_array( $gallery ) ) {
+		$items = $gallery;
+	} else {
+		return array();
+	}
+	
+	$images = array();
+	
+	foreach ( $items as $item ) {
+		if ( empty( $item ) ) {
+			continue;
+		}
+		
+		// Si es una URL (nuevo sistema WASI)
+		if ( filter_var( $item, FILTER_VALIDATE_URL ) ) {
+			$images[] = array(
+				'url' => $item,
+				'id' => $item, // Para compatibilidad con templates existentes
+				'type' => 'url'
+			);
+		}
+		// Si es un ID numérico (sistema antiguo - compatibilidad)
+		else if ( is_numeric( $item ) && $item > 0 ) {
+			$url = wp_get_attachment_image_url( $item, 'large' );
+			if ( $url ) {
+				$images[] = array(
+					'url' => $url,
+					'id' => $item,
+					'type' => 'attachment_id'
+				);
+			}
+		}
+	}
+	
+	return $images;
+}
+
+/**
+ * Get image URL from attachment ID or URL string.
+ * Helper function for backward compatibility.
+ * 
+ * @param mixed $id_or_url Attachment ID or URL string
+ * @param string $size Image size
+ * @return string|false Image URL or false if not found
+ */
+function es_get_image_url( $id_or_url, $size = 'full' ) {
+	// Si es una URL
+	if ( filter_var( $id_or_url, FILTER_VALIDATE_URL ) ) {
+		return $id_or_url;
+	}
+	
+	// Si es un ID de attachment
+	if ( is_numeric( $id_or_url ) && $id_or_url > 0 ) {
+		return wp_get_attachment_image_url( $id_or_url, $size );
+	}
+	
+	return false;
+}
