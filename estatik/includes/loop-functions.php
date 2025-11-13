@@ -123,27 +123,43 @@ if ( ! function_exists( 'es_get_the_featured_image_url' ) ) {
 
     /**
      * Return featured image url.
+     * Now supports both URL strings (from WASI) and attachment IDs.
      *
      * @param $size
      * @param int $post
      * @return mixed|void
      */
     function es_get_the_featured_image_url( $size = 'thumbnail', $post = 0 ) {
-        $featured_image = get_the_post_thumbnail_url( $post, $size );
+        // Try to get thumbnail from _thumbnail_id meta (puede ser URL o ID)
+        $thumbnail_meta = get_post_meta( $post ? $post : get_the_ID(), '_thumbnail_id', true );
+        
+        // Si es una URL directa (nuevo sistema WASI)
+        if ( filter_var( $thumbnail_meta, FILTER_VALIDATE_URL ) ) {
+            $featured_image = $thumbnail_meta;
+        }
+        // Si es un ID de attachment (sistema antiguo)
+        else if ( is_numeric( $thumbnail_meta ) && $thumbnail_meta > 0 ) {
+            $featured_image = wp_get_attachment_image_url( $thumbnail_meta, $size );
+        }
+        // Fallback: intentar con la función original de WordPress
+        else {
+            $featured_image = get_the_post_thumbnail_url( $post, $size );
+        }
 
+        // Si no hay imagen destacada, buscar en la galería
         if ( ! $featured_image ) {
             $gallery = es_get_the_field( 'gallery', $post );
             $default_image_id = ests( 'default_property_image_id' );
 
-			if ( ! empty( $gallery[0] ) ) {
-				// $gallery[0] puede ser attachment ID o URL (normalizado para frontend)
-				if ( is_numeric( $gallery[0] ) ) {
-					$featured_image = wp_get_attachment_image_url( (int) $gallery[0], $size );
-				} else {
-					$featured_image = esc_url( $gallery[0] );
-				}
-			} else if ( $default_image_id ) {
-				$featured_image = wp_get_attachment_image_url( $default_image_id, $size );
+            if ( ! empty( $gallery[0] ) ) {
+                // La galería puede contener URLs o IDs
+                if ( filter_var( $gallery[0], FILTER_VALIDATE_URL ) ) {
+                    $featured_image = $gallery[0];
+                } else if ( is_numeric( $gallery[0] ) ) {
+                    $featured_image = wp_get_attachment_image_url( $gallery[0], $size );
+                }
+            } else if ( $default_image_id ) {
+                $featured_image = wp_get_attachment_image_url( $default_image_id, $size );
             } else {
                 $featured_image = ES_PLUGIN_URL . 'public/img/thumb.svg';
             }

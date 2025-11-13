@@ -250,9 +250,15 @@ class Es_Properties_Archive_Page extends Es_Entities_Archive_Page {
         }
 
         if ( 'thumbnail' == $column && has_post_thumbnail() ) :
-            $gallery = es_get_the_field( 'gallery' ); ?>
+            $gallery = es_get_the_field( 'gallery' );
+            $thumbnail_url = es_get_property_thumbnail_url( $post_id, 'thumbnail' );
+            ?>
             <div class="es-image">
-                <?php the_post_thumbnail( 'thumbnail' ); ?>
+                <?php if ( $thumbnail_url ) : ?>
+                    <img src="<?php echo esc_url( $thumbnail_url ); ?>" alt="<?php echo esc_attr( get_the_title( $post_id ) ); ?>" class="attachment-thumbnail size-thumbnail">
+                <?php else : ?>
+                    <?php the_post_thumbnail( 'thumbnail' ); ?>
+                <?php endif; ?>
                 <?php if ( is_array( $gallery ) ) : ?>
                     <div class="es-image__counter">
                         <span class="es-icon es-icon_camera"></span>

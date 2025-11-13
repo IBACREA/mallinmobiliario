@@ -34,13 +34,28 @@ class Es_Framework_Images_Field extends Es_Framework_Media_Field {
 		$config = $this->get_field_config();
 
 		$file_input = sprintf( "<input %s/>", $this->build_attributes_string() );
-		$caption = wp_get_attachment_caption( $attachment_id );
-		$file = get_attached_file( $attachment_id );
+		
+		// Soporta tanto URLs como IDs de attachment
+		if ( filter_var( $attachment_id, FILTER_VALIDATE_URL ) ) {
+			// Es una URL de WASI
+			$url = $attachment_id;
+			$caption = '';
+			$file = '';
+			$filename = basename( parse_url( $attachment_id, PHP_URL_PATH ) );
+			$filesize = 0;
+		} else {
+			// Es un ID de attachment
+			$caption = wp_get_attachment_caption( $attachment_id );
+			$file = get_attached_file( $attachment_id );
+			$url = wp_get_attachment_image_url( $attachment_id, $config['image_size'] );
+			$filename = basename( $file );
+			$filesize = file_exists( $file ) ? size_format( filesize( $file ), 2 ) : 0;
+		}
 
 		return strtr( $config['media_item'], array(
 			'{attachment_id}' => $attachment_id,
-			'{url}' => wp_get_attachment_image_url( $attachment_id, $config['image_size'] ),
-			'{filename}' => basename ( $file ),
+			'{url}' => $url,
+			'{filename}' => $filename,
 			'{delete}' => strtr( $config['delete_link'], array(
 				'{attachment_id}' => $attachment_id,
 			) ),
@@ -48,7 +63,7 @@ class Es_Framework_Images_Field extends Es_Framework_Media_Field {
 			'{caption}' => ! $caption ? __( 'Add caption', 'es' ) : $caption,
 			'{input_caption}' => $caption,
 			'{no_caption}' => empty( $caption ) ? 'no-caption' : '',
-			'{filesize}' => file_exists( $file ) ? size_format( filesize( $file ), 2 ) : 0
+			'{filesize}' => $filesize
 		) );
 	}
 }

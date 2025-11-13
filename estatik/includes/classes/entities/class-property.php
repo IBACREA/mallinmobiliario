@@ -1086,27 +1086,64 @@ class Es_Property extends Es_Post {
 					),
 				) );
 			} else {
-				$attachments_ids = get_posts( array(
-					'fields' => 'ids',
-					'post_type' => 'attachment',
-					'posts_per_page' => -1,
-					'orderby' => 'post__in',
-					'post__in' => $value
-				) );
-
-				$value = array();
-
-				foreach ( $attachments_ids as $attachment_id ) {
-					if ( $order = get_post_meta( $attachment_id, 'es_attachment_order', true ) ) {
-						$value[ $order ] = $attachment_id;
-					} else {
-						$value[] = $attachment_id;
+				// Verificar si son URLs o IDs
+				$processed_value = array();
+				
+				foreach ( $value as $item ) {
+					// Si es una URL (nuevo sistema WASI)
+					if ( is_string( $item ) && filter_var( $item, FILTER_VALIDATE_URL ) ) {
+						$processed_value[] = array(
+							'url' => $item,
+							'id' => $item,
+							'type' => 'url'
+						);
+					}
+					// Si es un ID de attachment (sistema antiguo)
+					else if ( is_numeric( $item ) ) {
+						$processed_value[] = array(
+							'url' => wp_get_attachment_image_url( $item, 'large' ),
+							'id' => $item,
+							'type' => 'attachment_id'
+						);
 					}
 				}
+				
+				// Si no hay URLs, intentar buscar attachments por IDs
+				if ( empty( $processed_value ) ) {
+					$attachments_ids = get_posts( array(
+						'fields' => 'ids',
+						'post_type' => 'attachment',
+						'posts_per_page' => -1,
+						'orderby' => 'post__in',
+						'post__in' => $value
+					) );
 
-				if ( $value ) {
-					ksort( $value );
-					$value = array_values( $value );
+					$ordered_value = array();
+
+					foreach ( $attachments_ids as $attachment_id ) {
+						if ( $order = get_post_meta( $attachment_id, 'es_attachment_order', true ) ) {
+							$ordered_value[ $order ] = array(
+								'url' => wp_get_attachment_image_url( $attachment_id, 'large' ),
+								'id' => $attachment_id,
+								'type' => 'attachment_id'
+							);
+						} else {
+							$ordered_value[] = array(
+								'url' => wp_get_attachment_image_url( $attachment_id, 'large' ),
+								'id' => $attachment_id,
+								'type' => 'attachment_id'
+							);
+						}
+					}
+
+					if ( $ordered_value ) {
+						ksort( $ordered_value );
+						$value = array_values( $ordered_value );
+					} else {
+						$value = array();
+					}
+				} else {
+					$value = $processed_value;
 				}
 			}
 

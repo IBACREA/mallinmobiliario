@@ -33,15 +33,14 @@ $carousel_config = array(
     </div>
     <?php if ( is_array( $gallery ) && count( $gallery ) > 1 && $images_num > 1 && ests( 'is_property_carousel_enabled' ) ) : ?>
         <div class="es-listing__image__slider js-es-slick" data-slick="<?php echo es_esc_json_attr( $carousel_config ); ?>">
-            <?php foreach ( $gallery as $attachment_id ) : if ( ! $images_num ) break; ?>
-                <?php
-                $img_url = is_numeric( $attachment_id )
-                    ? wp_get_attachment_image_url( (int) $attachment_id, ests( 'property_item_image_size' ) )
-                    : esc_url( $attachment_id );
-                ?>
+            <?php foreach ( $gallery as $image_data ) : if ( ! $images_num ) break; 
+                // Soporta tanto URLs como IDs de attachment
+                $attachment_id = is_array( $image_data ) ? $image_data['id'] : $image_data;
+                $image_url = is_array( $image_data ) ? $image_data['url'] : es_get_image_url( $image_data, ests( 'property_item_image_size' ) );
+            ?>
                 <div>
                     <a class="es-listings__image__link" <?php echo $target_blank; ?> href="<?php echo es_get_the_permalink(); ?>">
-                        <img data-lazy="<?php echo $img_url; ?>"/>
+                        <img data-lazy="<?php echo esc_url( $image_url ); ?>"/>
                     </a>
                 </div>
             <?php $images_num--; endforeach; ?>
